@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSession, updateSession } from "@/lib/sessionStore";
+import { z } from "zod";
 import { callStructured, textPart } from "@/lib/openai";
 import { GRADE_SYSTEM } from "@/lib/prompts";
 import {
+  AnswerBlockSchema,
   GradeResponseSchema,
   GradingResultSchema,
+  MappingResultSchema,
+  QuestionSchema,
   type GradingResult,
   type QuestionGrade,
 } from "@/lib/schemas";
@@ -12,26 +15,26 @@ import { clamp } from "@/lib/utils";
 
 const DEFAULT_MAX_MARKS = 5;
 
-export async function POST(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const data = getSession(id);
-  if (!data) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+const BodySchema = z.object({
+  questions: z.array(QuestionSchema),
+  answerBlocks: z.array(AnswerBlockSchema),
+  mapping: MappingResultSchema,
+});
+
+export async function POST(request: Request) {
+  const parsed = BodySchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.message }, { status: 400 });
   }
 
-  const questions = data.questions ?? [];
-  const answerBlocks = data.answerBlocks ?? [];
-  const mapping = data.mapping;
+  const { questions, answerBlocks, mapping } = parsed.data;
 
-  if (!questions.length || !mapping) {
+  if (!questions.length) {
     return NextResponse.json({ error: "Questions must be mapped before grading" }, { status: 400 });
   }
 
   const blockById = new Map(answerBlocks.map((block) => [block.id, block]));
-  const questionRefs = questions.map((question, i) => ({ ref: `Q${i}`, question }));
+  const questionRefs = questions.map((question, i) => ({ ref: `X${i}`, question }));
 
   const promptItems = questionRefs
     .map(({ ref, question }) => {
@@ -88,8 +91,6 @@ export async function POST(
     console.error("grade failed", error);
     return NextResponse.json({ error: "Failed to grade answers" }, { status: 500 });
   }
-
-  updateSession(id, { grading, status: "complete", updatedAt: Date.now() });
 
   return NextResponse.json(grading);
 }

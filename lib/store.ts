@@ -9,6 +9,7 @@ import type {
   SessionSummary,
 } from "./schemas";
 import type { RasterizedPage } from "./pdf";
+import { getSessionDoc, listSessionSummaries } from "./sessionDb";
 
 export type UploadedDoc = {
   file?: File;
@@ -140,10 +141,8 @@ export const useAppStore = create<Store>((set) => ({
   loadSessions: async () => {
     set({ sessionsLoading: true, sessionsError: null });
     try {
-      const res = await fetch("/api/session");
-      if (!res.ok) throw new Error("Failed to load exams");
-      const data = (await res.json()) as { sessions: SessionSummary[] };
-      set({ sessions: data.sessions, sessionsLoading: false });
+      const sessions = await listSessionSummaries();
+      set({ sessions, sessionsLoading: false });
     } catch (err) {
       set({
         sessionsLoading: false,
@@ -154,9 +153,8 @@ export const useAppStore = create<Store>((set) => ({
   openSession: async (id) => {
     set({ sessionsError: null });
     try {
-      const res = await fetch(`/api/session/${id}`);
-      if (!res.ok) throw new Error("Failed to load this exam");
-      const data = (await res.json()) as SessionDoc;
+      const data = await getSessionDoc(id);
+      if (!data) throw new Error("Failed to load this exam");
       set({
         screen: "mapping",
         activeNav: "home",

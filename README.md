@@ -13,7 +13,7 @@ The pipeline runs in four stages, each a separate OpenAI vision call:
 
 The results land on the **Mapping** screen: a question list on one side, and the answer sheet — with matched blocks highlighted — on the other. Clicking a question scrolls the answer sheet to its matched block, and vice versa.
 
-Sessions (including page images) are kept in an **in-memory store** (`lib/sessionStore.ts`) — there's no database, so restarting the server clears all exams. There's also no auth; a session's id is its only access token.
+Sessions (including page images) are kept entirely in the **browser's IndexedDB** (`lib/sessionDb.ts`) — there's no database or server-side session store, so exams are local to the browser that created them and clearing site data wipes them. The API routes are stateless: each pipeline stage receives whatever data it needs in the request body and returns a result, which the client then persists locally. This also makes the app deployable to stateless serverless platforms (e.g. Vercel), where a server-side in-memory store wouldn't survive between requests. There's also no auth; a session's id is only a local IndexedDB key.
 
 ## Tech stack
 
@@ -59,7 +59,7 @@ Sessions (including page images) are kept in an **in-memory store** (`lib/sessio
 
 ```
 app/                    Next.js routes
-  api/                  API routes — session CRUD + the 4 pipeline stages
+  api/                  Stateless API routes — the 4 pipeline stages
   page.tsx              Single-page app shell; screen switching lives in client state
 components/
   layout/                Sidebar, top bar, app shell, mobile nav
@@ -70,11 +70,11 @@ components/
   ui/                    shadcn/ui primitives
 lib/
   store.ts               Zustand store — screen state, pipeline results, UI state
-  pipeline.ts             Client-side orchestration of the 4 API calls
+  pipeline.ts             Client-side orchestration of the 4 API calls + local persistence
+  sessionDb.ts             Browser IndexedDB session store (client-only)
   schemas.ts              Zod schemas — domain types + LLM response contracts
   prompts.ts               System prompts for each pipeline stage
   openai.ts                OpenAI client + structured-output helper (server-only)
-  sessionStore.ts           In-memory session store (server-only)
   pdf.ts                    Client-side PDF/image rasterization
   bbox.ts                   Bounding-box sanitization
 ```

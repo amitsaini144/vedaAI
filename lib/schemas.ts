@@ -159,7 +159,7 @@ export const AnswerExtractionWireResponseSchema = z.object({
   blocks: z.array(AnswerExtractionWireItemSchema),
 });
 
-const RefSchema = z.string().regex(/^[QA]\d+$/);
+const RefSchema = z.string().regex(/^[XY]\d+$/);
 
 export const MapAnswersItemSchema = z.object({
   questionRef: RefSchema,

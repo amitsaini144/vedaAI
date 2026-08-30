@@ -1,35 +1,37 @@
 import { NextResponse } from "next/server";
-import { getSession, updateSession } from "@/lib/sessionStore";
+import { z } from "zod";
 import { callStructured, textPart } from "@/lib/openai";
 import { MAP_ANSWERS_SYSTEM } from "@/lib/prompts";
 import {
+  AnswerBlockSchema,
   MapAnswersResponseSchema,
   MappingResultSchema,
+  QuestionSchema,
   type AnswerBlock,
   type MappingResult,
   type Question,
   type QuestionMapping,
 } from "@/lib/schemas";
 
-export async function POST(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const data = getSession(id);
-  if (!data) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+const BodySchema = z.object({
+  questions: z.array(QuestionSchema),
+  answerBlocks: z.array(AnswerBlockSchema),
+});
+
+export async function POST(request: Request) {
+  const parsed = BodySchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.message }, { status: 400 });
   }
 
-  const questions = data.questions ?? [];
-  const answerBlocks = data.answerBlocks ?? [];
+  const { questions, answerBlocks } = parsed.data;
 
   if (!questions.length) {
     return NextResponse.json({ error: "No questions extracted yet" }, { status: 400 });
   }
 
-  const questionRefs = questions.map((question, i) => ({ ref: `Q${i}`, question }));
-  const blockRefs = answerBlocks.map((block, i) => ({ ref: `A${i}`, block }));
+  const questionRefs = questions.map((question, i) => ({ ref: `X${i}`, question }));
+  const blockRefs = answerBlocks.map((block, i) => ({ ref: `Y${i}`, block }));
 
   const promptQuestions = questionRefs
     .map(({ ref, question }) => `${ref} [label: ${question.label}]: ${question.text}`)
@@ -60,8 +62,6 @@ export async function POST(
     console.error("map-answers failed", error);
     return NextResponse.json({ error: "Failed to map answers to questions" }, { status: 500 });
   }
-
-  updateSession(id, { mapping, status: "grading", updatedAt: Date.now() });
 
   return NextResponse.json(mapping);
 }

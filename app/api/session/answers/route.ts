@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { z } from "zod";
-import { getSession, updateSession } from "@/lib/sessionStore";
 import { AnswerExtractionItemSchema, type AnswerBlock } from "@/lib/schemas";
 import { sanitizeBbox } from "@/lib/bbox";
 
@@ -14,15 +13,7 @@ const BodySchema = z.object({
   ),
 });
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  if (!getSession(id)) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
-  }
-
+export async function POST(request: Request) {
   const parsed = BodySchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.message }, { status: 400 });
@@ -39,8 +30,6 @@ export async function POST(
       order: pageIdx * 1000 + itemIdx,
     }))
   );
-
-  updateSession(id, { answerBlocks, status: "mapping", updatedAt: Date.now() });
 
   return NextResponse.json({ answerBlocks });
 }

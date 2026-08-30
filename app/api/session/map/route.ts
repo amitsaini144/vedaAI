@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { callStructured, textPart } from "@/lib/openai";
-import { MAP_ANSWERS_SYSTEM } from "@/lib/prompts";
+import { MAP_ANSWERS_SYSTEM, MAP_ANSWERS_SYSTEM_RETRY } from "@/lib/prompts";
 import {
   AnswerBlockSchema,
   MapAnswersResponseSchema,
@@ -16,6 +16,7 @@ import {
 const BodySchema = z.object({
   questions: z.array(QuestionSchema),
   answerBlocks: z.array(AnswerBlockSchema),
+  strict: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -24,7 +25,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.message }, { status: 400 });
   }
 
-  const { questions, answerBlocks } = parsed.data;
+  const { questions, answerBlocks, strict } = parsed.data;
+  const system = strict ? MAP_ANSWERS_SYSTEM_RETRY : MAP_ANSWERS_SYSTEM;
 
   if (!questions.length) {
     return NextResponse.json({ error: "No questions extracted yet" }, { status: 400 });
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       ? await callStructured({
           schema: MapAnswersResponseSchema,
           schemaName: "answer_mapping",
-          system: MAP_ANSWERS_SYSTEM,
+          system,
           content: [textPart(`Questions:\n${promptQuestions}\n\nAnswer blocks:\n${promptBlocks}`)],
         })
       : { mappings: [], unmatchedAnswerBlockRefs: [] };

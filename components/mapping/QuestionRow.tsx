@@ -15,9 +15,11 @@ const SCORE_PILL_STYLES: Record<GradeStatus, string> = {
 export function QuestionRow({
   question,
   grade,
+  answered,
 }: {
   question: Question;
   grade: QuestionGrade | undefined;
+  answered: boolean;
 }) {
   const selectedQuestionId = useAppStore((s) => s.selectedQuestionId);
   const selectQuestion = useAppStore((s) => s.selectQuestion);
@@ -64,16 +66,26 @@ export function QuestionRow({
         <span className="flex-1 text-sm text-foreground">
           {question.text}
         </span>
-        {grade && (
+        <span className="mt-0.5 flex shrink-0 flex-col items-center gap-1">
+          {grade && (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-xs font-bold",
+                scorePillClass
+              )}
+            >
+              {grade.score}/{grade.maxMarks}
+            </span>
+          )}
           <span
             className={cn(
-              "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold",
-              scorePillClass
+              "rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+              answered ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
             )}
           >
-            {grade.score}/{grade.maxMarks}
+            {answered ? "Answered" : "Unanswered"}
           </span>
-        )}
+        </span>
         <button
           type="button"
           onClick={(e) => {

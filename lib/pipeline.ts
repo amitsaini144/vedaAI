@@ -128,3 +128,33 @@ export async function runPipeline(
 
   return { sessionId, questions, answerBlocks, mapping, grading };
 }
+
+export type RerunMappingResult = {
+  mapping: MappingResult;
+  grading: GradingResult;
+};
+
+export async function rerunMapping(
+  sessionId: string,
+  questions: Question[],
+  answerBlocks: AnswerBlock[],
+  onStatus: (message: string) => void
+): Promise<RerunMappingResult> {
+  onStatus("Re-matching answers to questions…");
+  const mapping = await postJson<MappingResult>("/api/session/map", {
+    questions,
+    answerBlocks,
+    strict: true,
+  });
+  await patchSession(sessionId, { mapping, status: "grading", updatedAt: Date.now() });
+
+  onStatus("Re-grading answers…");
+  const grading = await postJson<GradingResult>("/api/session/grade", {
+    questions,
+    answerBlocks,
+    mapping,
+  });
+  await patchSession(sessionId, { grading, status: "complete", updatedAt: Date.now() });
+
+  return { mapping, grading };
+}

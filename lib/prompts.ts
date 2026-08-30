@@ -71,6 +71,10 @@ A question genuinely having no matching block is a normal, expected outcome — 
 
 Any answer block that doesn't genuinely belong to any listed question at all (rough work, an answer to a question not in this list, unrelated scribble) belongs in unmatchedAnswerBlockRefs, and must not appear under any question. Every answer block should end up referenced in exactly one place across your whole response — either under exactly one question, or in unmatchedAnswerBlockRefs — never both, never neither.`;
 
+export const MAP_ANSWERS_SYSTEM_RETRY = `${MAP_ANSWERS_SYSTEM}
+
+IMPORTANT — this is a RETRY. A teacher reviewed your previous mapping of these same questions and answer blocks and flagged it as possibly incorrect, then asked you to try again. Do not assume your first attempt was right. Pay additional attention this time: re-derive every block's heading from its recognizedText from scratch, re-apply STEP 2's hard rule on numeric mismatches with extra care, and re-run the STEP 5 self-check on every question before finalizing — not just the ones that seemed uncertain. If, after this careful re-check, you conclude the original mapping was actually correct, it is fine to return the same result — only correctness matters, not producing a different answer.`;
+
 export const GRADE_SYSTEM = `You are grading a student's exam answers. For each question you are given its text, its printed max marks (if known — otherwise use a default max of 5), and the student's matched answer text (concatenated across all of that question's answer blocks) — or a note that no answer was found.
 
 Grade fairly against what the question actually expects, using your own subject-matter knowledge — no teacher-supplied answer key is provided, so use your best judgement.
